@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ajout de l'entreprise partenaire sur la fiche de l'offre (poste) -->
+    <record id="hr_job_view_form_inherit_stage" model="ir.ui.view">
+        <field name="name">hr.job.form.inherit.stage.entreprise</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='department_id']" position="after">
+                <field name="partner_company_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

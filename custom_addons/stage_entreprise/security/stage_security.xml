@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_stage" model="ir.module.category">
+        <field name="name">Stages</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <record id="res_groups_privilege_stage" model="res.groups.privilege">
+        <field name="name">StageConnect</field>
+        <field name="category_id" ref="module_category_stage"/>
+    </record>
+
+    <!-- Entreprise partenaire : lecture seule -->
+    <record id="group_stage_partner" model="res.groups">
+        <field name="name">Entreprise partenaire</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_stage"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Responsable des stages : tous les droits -->
+    <record id="group_stage_manager" model="res.groups">
+        <field name="name">Responsable des stages</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_stage"/>
+        <field name="implied_ids" eval="[(4, ref('group_stage_partner'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

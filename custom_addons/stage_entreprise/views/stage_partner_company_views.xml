@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste -->
+    <record id="stage_partner_company_view_list" model="ir.ui.view">
+        <field name="name">stage.partner.company.list</field>
+        <field name="model">stage.partner.company</field>
+        <field name="arch" type="xml">
+            <list string="Entreprises partenaires">
+                <field name="name"/>
+                <field name="sector"/>
+                <field name="city"/>
+                <field name="contact_name"/>
+                <field name="email"/>
+                <field name="phone"/>
+                <field name="capacity"/>
+                <field name="job_count"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'partner'"
+                       decoration-info="state == 'prospect'"
+                       decoration-muted="state == 'inactive'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire -->
+    <record id="stage_partner_company_view_form" model="ir.ui.view">
+        <field name="name">stage.partner.company.form</field>
+        <field name="model">stage.partner.company</field>
+        <field name="arch" type="xml">
+            <form string="Entreprise partenaire">
+                <header>
+                    <button name="action_set_partner" type="object" string="Valider le partenariat"
+                            class="btn-primary" invisible="state == 'partner'"
+                            groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_create_opportunity" type="object" string="Créer une opportunité CRM"
+                            invisible="opportunity_id" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_set_inactive" type="object" string="Rendre inactive"
+                            invisible="state == 'inactive'" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_set_prospect" type="object" string="Remettre en prospect"
+                            invisible="state != 'inactive'" groups="stage_entreprise.group_stage_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="prospect,partner"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_jobs" type="object" class="oe_stat_button" icon="fa-briefcase">
+                            <field name="job_count" widget="statinfo" string="Offres"/>
+                        </button>
+                        <button name="action_open_opportunity" type="object" class="oe_stat_button" icon="fa-handshake-o"
+                                invisible="not opportunity_id" groups="stage_entreprise.group_stage_manager">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Opportunité</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archivée" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="logo" widget="image" class="oe_avatar"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. NovaTech Solutions"/></h1>
+                    </div>
+                    <group>
+                        <group string="Entreprise">
+                            <field name="sector"/>
+                            <field name="city"/>
+                            <field name="country_id"/>
+                            <field name="website" widget="url"/>
+                            <field name="partner_id"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group string="Contact">
+                            <field name="contact_name"/>
+                            <field name="email" widget="email"/>
+                            <field name="phone" widget="phone"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group string="Partenariat">
+                            <field name="capacity"/>
+                            <field name="interns_count"/>
+                            <field name="opportunity_id" groups="stage_entreprise.group_stage_manager"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Offres de stage" name="jobs">
+                            <field name="job_ids" context="{'default_partner_company_id': id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="department_id"/>
+                                    <field name="no_of_recruitment"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Présentation" name="description">
+                            <field name="description" placeholder="Présentation de l'entreprise..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue kanban -->
+    <record id="stage_partner_company_view_kanban" model="ir.ui.view">
+        <field name="name">stage.partner.company.kanban</field>
+        <field name="model">stage.partner.company</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false">
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside>
+                            <field name="logo" widget="image" options="{'size': [64, 64]}"/>
+                        </aside>
+                        <main class="ms-2">
+                            <field class="fw-bold fs-5" name="name"/>
+                            <field name="sector"/>
+                            <span><i class="fa fa-map-marker me-1" title="Ville"/><field name="city"/></span>
+                            <span><field name="job_count"/> offre(s) de stage</span>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Recherche et filtres -->
+    <record id="stage_partner_company_view_search" model="ir.ui.view">
+        <field name="name">stage.partner.company.search</field>
+        <field name="model">stage.partner.company</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher une entreprise">
+                <field name="name"/>
+                <field name="city"/>
+                <field name="sector"/>
+                <filter string="Partenaires" name="partners" domain="[('state', '=', 'partner')]"/>
+                <filter string="Prospects" name="prospects" domain="[('state', '=', 'prospect')]"/>
+                <separator/>
+                <filter string="Archivées" name="inactive_records" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Secteur" name="group_sector" context="{'group_by': 'sector'}"/>
+                    <filter string="Ville" name="group_city" context="{'group_by': 'city'}"/>
+                    <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="stage_partner_company_action" model="ir.actions.act_window">
+        <field name="name">Entreprises partenaires</field>
+        <field name="res_model">stage.partner.company</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajoutez votre première entreprise partenaire</p>
+            <p>Les entreprises partenaires proposent des offres de stage aux étudiants.</p>
+        </field>
+    </record>
+</odoo>

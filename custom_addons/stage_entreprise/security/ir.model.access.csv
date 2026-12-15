@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stage_partner_company_partner,stage.partner.company partenaire,model_stage_partner_company,group_stage_partner,1,0,0,0
+access_stage_partner_company_manager,stage.partner.company responsable,model_stage_partner_company,group_stage_manager,1,1,1,1
+access_hr_job_stage_partner,hr.job entreprise partenaire,hr.model_hr_job,group_stage_partner,1,0,0,0
+access_hr_job_stage_manager,hr.job responsable des stages,hr.model_hr_job,group_stage_manager,1,1,1,0
+access_crm_lead_stage_manager,crm.lead responsable des stages,crm.model_crm_lead,group_stage_manager,1,1,1,0

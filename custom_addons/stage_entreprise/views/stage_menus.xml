@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_stage_root" name="Stages" sequence="40"
+              web_icon="stage_entreprise,static/description/icon.png"
+              groups="group_stage_partner"/>
+    <menuitem id="menu_stage_companies" name="Entreprises partenaires" parent="menu_stage_root"
+              action="stage_partner_company_action" sequence="10"/>
+    <menuitem id="menu_stage_config" name="Configuration" parent="menu_stage_root"
+              sequence="100" groups="group_stage_manager"/>
+</odoo>
