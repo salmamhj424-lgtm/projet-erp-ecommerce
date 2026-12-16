@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_stage_convention" model="ir.actions.report">
+        <field name="name">Convention de stage</field>
+        <field name="model">stage.convention</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stage_convention.report_stage_convention</field>
+        <field name="report_file">stage_convention.report_stage_convention</field>
+        <field name="print_report_name">'Convention de stage - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_stage_convention"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_stage_convention">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="text-center">CONVENTION DE STAGE</h2>
+                        <p class="text-center"><strong>Référence : </strong><span t-field="o.name"/></p>
+                        <p class="text-center"><span t-field="o.stage_type"/></p>
+
+                        <h4 class="mt-4">Article 1 - Les parties</h4>
+                        <table class="table table-sm table-bordered">
+                            <tr>
+                                <th style="width: 35%">Établissement</th>
+                                <td><span t-field="o.university"/></td>
+                            </tr>
+                            <tr>
+                                <th>Entreprise d'accueil</th>
+                                <td>
+                                    <span t-field="o.partner_company_id.name"/>
+                                    <t t-if="o.partner_company_id.city"> - <span t-field="o.partner_company_id.city"/></t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Étudiant(e) stagiaire</th>
+                                <td>
+                                    <span t-field="o.student_id.name"/>
+                                    <t t-if="o.student_email"> (<span t-field="o.student_email"/>)</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Niveau / Spécialité</th>
+                                <td><span t-field="o.study_level"/> - <span t-field="o.specialty"/></td>
+                            </tr>
+                        </table>
+
+                        <h4 class="mt-4">Article 2 - Objet du stage</h4>
+                        <p><strong>Sujet : </strong><span t-field="o.subject"/></p>
+                        <div t-if="o.missions"><strong>Missions :</strong><div t-field="o.missions"/></div>
+
+                        <h4 class="mt-4">Article 3 - Durée et conditions</h4>
+                        <table class="table table-sm table-bordered">
+                            <tr>
+                                <th style="width: 35%">Période</th>
+                                <td>Du <span t-field="o.date_start"/> au <span t-field="o.date_end"/>
+                                    (<span t-field="o.duration_weeks"/> semaines)</td>
+                            </tr>
+                            <tr>
+                                <th>Horaires</th>
+                                <td><span t-field="o.working_hours"/></td>
+                            </tr>
+                            <tr>
+                                <th>Gratification mensuelle</th>
+                                <td><t t-if="o.allowance"><span t-out="'%.3f' % o.allowance"/> DT</t>
+                                    <t t-else="">Aucune</t></td>
+                            </tr>
+                        </table>
+
+                        <h4 class="mt-4">Article 4 - Encadrement</h4>
+                        <table class="table table-sm table-bordered">
+                            <tr>
+                                <th style="width: 35%">Encadrant académique</th>
+                                <td><span t-field="o.academic_tutor_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <th>Encadrant professionnel</th>
+                                <td><span t-field="o.company_tutor_id.name"/></td>
+                            </tr>
+                        </table>
+
+                        <h4 class="mt-4">Article 5 - Engagements</h4>
+                        <p>Le stagiaire s'engage à respecter le règlement intérieur de l'entreprise et la
+                            confidentialité des informations. L'entreprise s'engage à confier au stagiaire des
+                            missions en lien avec sa formation et à assurer son encadrement. À la fin du stage,
+                            l'entreprise remet une attestation de stage et une évaluation du stagiaire.</p>
+
+                        <table class="table table-borderless mt-5">
+                            <tr>
+                                <td class="text-center" style="border: none;"><strong>L'établissement</strong><br/><br/><br/>Signature et cachet</td>
+                                <td class="text-center" style="border: none;"><strong>L'entreprise</strong><br/><br/><br/>Signature et cachet</td>
+                                <td class="text-center" style="border: none;"><strong>Le stagiaire</strong><br/><br/><br/>Signature</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
