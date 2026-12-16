@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bouton « Créer une convention » sur la candidature (module Recrutement) -->
+    <record id="hr_applicant_view_form_inherit_convention" model="ir.ui.view">
+        <field name="name">hr.applicant.form.inherit.convention</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_convention" type="object" string="Créer une convention"
+                        invisible="not active" groups="stage_entreprise.group_stage_manager"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

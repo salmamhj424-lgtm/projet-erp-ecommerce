@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue liste -->
+    <record id="stage_convention_view_list" model="ir.ui.view">
+        <field name="name">stage.convention.list</field>
+        <field name="model">stage.convention</field>
+        <field name="arch" type="xml">
+            <list string="Conventions de stage">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="partner_company_id"/>
+                <field name="subject"/>
+                <field name="stage_type" optional="show"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="duration_weeks" optional="hide"/>
+                <field name="user_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"
+                       decoration-muted="state in ('draft', 'cancelled')"
+                       decoration-info="state == 'submitted'"
+                       decoration-warning="state == 'validated'"
+                       decoration-success="state in ('signed', 'done')"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Vue formulaire -->
+    <record id="stage_convention_view_form" model="ir.ui.view">
+        <field name="name">stage.convention.form</field>
+        <field name="model">stage.convention</field>
+        <field name="arch" type="xml">
+            <form string="Convention de stage">
+                <header>
+                    <button name="action_submit" type="object" string="Soumettre" class="btn-primary"
+                            invisible="state != 'draft'" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_validate" type="object" string="Valider" class="btn-primary"
+                            invisible="state != 'submitted'" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_sign" type="object" string="Marquer comme signée" class="btn-primary"
+                            invisible="state != 'validated'" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_done" type="object" string="Terminer le stage" class="btn-primary"
+                            invisible="state != 'signed'" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="%(action_report_stage_convention)d" type="action" string="Imprimer la convention"
+                            invisible="state in ('draft', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Annuler"
+                            invisible="state in ('done', 'cancelled')" groups="stage_entreprise.group_stage_manager"/>
+                    <button name="action_reset_draft" type="object" string="Remettre en brouillon"
+                            invisible="state != 'cancelled'" groups="stage_entreprise.group_stage_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,validated,signed,done"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Annulée" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <h3><field name="subject" placeholder="Sujet du stage..." readonly="state not in ('draft', 'submitted')"/></h3>
+                    </div>
+                    <group>
+                        <group string="Étudiant">
+                            <field name="student_id" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="student_email" widget="email"/>
+                            <field name="student_phone" widget="phone"/>
+                            <field name="university" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="study_level" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="specialty" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="applicant_id" groups="stage_entreprise.group_stage_manager"
+                                   readonly="state not in ('draft', 'submitted')"/>
+                        </group>
+                        <group string="Entreprise">
+                            <field name="partner_company_id" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="job_id" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="company_tutor_id"/>
+                            <field name="academic_tutor_id"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group string="Période">
+                            <field name="stage_type" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="date_start" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="date_end" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="duration_weeks"/>
+                        </group>
+                        <group string="Conditions">
+                            <field name="allowance" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="working_hours" readonly="state not in ('draft', 'submitted')"/>
+                            <field name="date_signed" invisible="not date_signed"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Missions" name="missions">
+                            <field name="missions" placeholder="Décrivez les missions confiées au stagiaire..."
+                                   readonly="state not in ('draft', 'submitted')"/>
+                        </page>
+                        <page string="Document signé" name="signed_document">
+                            <group>
+                                <field name="signed_document" filename="signed_document_name"/>
+                                <field name="signed_document_name" invisible="1"/>
+                            </group>
+                            <p class="text-muted">Imprimez la convention, faites-la signer par les trois parties,
+                                puis déposez ici le PDF signé avant de cliquer sur « Marquer comme signée ».</p>
+                        </page>
+                        <page string="Remarques" name="note">
+                            <field name="note" placeholder="Remarques internes..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Vue kanban -->
+    <record id="stage_convention_view_kanban" model="ir.ui.view">
+        <field name="name">stage.convention.kanban</field>
+        <field name="model">stage.convention</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" group_create="false" group_delete="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field class="fw-bold" name="name"/>
+                            <field name="stage_type"/>
+                        </div>
+                        <field class="fs-6" name="student_id"/>
+                        <field class="text-muted" name="subject"/>
+                        <span><i class="fa fa-building me-1" title="Entreprise"/><field name="partner_company_id"/></span>
+                        <span><i class="fa fa-calendar me-1" title="Période"/><field name="date_start"/> → <field name="date_end"/></span>
+                        <footer>
+                            <field name="activity_ids" widget="kanban_activity"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Vue calendrier -->
+    <record id="stage_convention_view_calendar" model="ir.ui.view">
+        <field name="name">stage.convention.calendar</field>
+        <field name="model">stage.convention</field>
+        <field name="arch" type="xml">
+            <calendar string="Calendrier des stages" date_start="date_start" date_stop="date_end"
+                      color="partner_company_id" mode="month" quick_create="False">
+                <field name="student_id"/>
+                <field name="partner_company_id" filters="1"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Recherche et filtres -->
+    <record id="stage_convention_view_search" model="ir.ui.view">
+        <field name="name">stage.convention.search</field>
+        <field name="model">stage.convention</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher une convention">
+                <field name="name"/>
+                <field name="student_id"/>
+                <field name="partner_company_id"/>
+                <field name="subject"/>
+                <filter string="Brouillons" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="À valider" name="submitted" domain="[('state', '=', 'submitted')]"/>
+                <filter string="En cours" name="ongoing" domain="[('state', 'in', ('validated', 'signed'))]"/>
+                <filter string="Terminées" name="done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="PFE" name="pfe" domain="[('stage_type', '=', 'pfe')]"/>
+                <separator/>
+                <filter string="Date de début" name="filter_date_start" date="date_start"/>
+                <group>
+                    <filter string="Entreprise" name="group_company" context="{'group_by': 'partner_company_id'}"/>
+                    <filter string="Statut" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Type de stage" name="group_type" context="{'group_by': 'stage_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="stage_convention_action" model="ir.actions.act_window">
+        <field name="name">Conventions de stage</field>
+        <field name="res_model">stage.convention</field>
+        <field name="view_mode">kanban,list,form,calendar</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créez votre première convention de stage</p>
+            <p>Une convention relie un étudiant, une entreprise partenaire et une offre de stage.</p>
+        </field>
+    </record>
+</odoo>
