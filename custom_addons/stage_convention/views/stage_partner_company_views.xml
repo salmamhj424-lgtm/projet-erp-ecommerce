@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bouton « Conventions » et utilisateurs sur la fiche entreprise (module 1) -->
+    <record id="stage_partner_company_view_form_inherit_convention" model="ir.ui.view">
+        <field name="name">stage.partner.company.form.inherit.convention</field>
+        <field name="model">stage.partner.company</field>
+        <field name="inherit_id" ref="stage_entreprise.stage_partner_company_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_conventions" type="object" class="oe_stat_button" icon="fa-file-text-o">
+                    <field name="convention_count" widget="statinfo" string="Conventions"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Utilisateurs" name="users" groups="stage_entreprise.group_stage_manager">
+                    <field name="user_ids" widget="many2many_tags"/>
+                    <p class="text-muted">Ces comptes voient uniquement les conventions de cette entreprise.</p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>
