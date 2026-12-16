@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Une entreprise partenaire ne voit que ses propres conventions -->
+    <record id="stage_convention_rule_partner" model="ir.rule">
+        <field name="name">Conventions : seulement celles de mon entreprise</field>
+        <field name="model_id" ref="model_stage_convention"/>
+        <field name="domain_force">[('partner_company_id.user_ids', 'in', user.id)]</field>
+        <field name="groups" eval="[(4, ref('stage_entreprise.group_stage_partner'))]"/>
+    </record>
+
+    <!-- Le responsable des stages voit toutes les conventions -->
+    <record id="stage_convention_rule_manager" model="ir.rule">
+        <field name="name">Conventions : toutes (responsable des stages)</field>
+        <field name="model_id" ref="model_stage_convention"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('stage_entreprise.group_stage_manager'))]"/>
+    </record>
+</odoo>

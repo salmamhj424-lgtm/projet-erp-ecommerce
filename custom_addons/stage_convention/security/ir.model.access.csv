@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stage_convention_partner,stage.convention entreprise partenaire,model_stage_convention,stage_entreprise.group_stage_partner,1,0,0,0
+access_stage_convention_manager,stage.convention responsable des stages,model_stage_convention,stage_entreprise.group_stage_manager,1,1,1,1
