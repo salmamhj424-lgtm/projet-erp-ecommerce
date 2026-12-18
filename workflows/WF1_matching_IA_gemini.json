@@ -40,7 +40,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.gemini_request) }}",
-        "options": {}
+        "options": {
+          "timeout": 60000
+        }
       },
       "id": "7a1c2a10-0003-4a00-8000-000000000003",
       "name": "Gemini - analyse du CV",
@@ -71,7 +73,8 @@
       "position": [
         720,
         0
-      ]
+      ],
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -174,6 +177,13 @@
         [
           {
             "node": "Renvoyer le résultat à Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Signaler l'erreur à Odoo",
             "type": "main",
             "index": 0
           }
