@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Compétences de départ (modifiables dans Matching IA > Compétences) -->
+    <record id="skill_python" model="stage.skill">
+        <field name="name">Python</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_java" model="stage.skill">
+        <field name="name">Java</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_javascript" model="stage.skill">
+        <field name="name">JavaScript</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_react" model="stage.skill">
+        <field name="name">React</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_html_css" model="stage.skill">
+        <field name="name">HTML / CSS</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_php" model="stage.skill">
+        <field name="name">PHP</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_odoo" model="stage.skill">
+        <field name="name">Odoo</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_git" model="stage.skill">
+        <field name="name">Git</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_docker" model="stage.skill">
+        <field name="name">Docker</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_reseaux" model="stage.skill">
+        <field name="name">Réseaux</field>
+        <field name="category">tech</field>
+    </record>
+    <record id="skill_sql" model="stage.skill">
+        <field name="name">SQL</field>
+        <field name="category">data</field>
+    </record>
+    <record id="skill_power_bi" model="stage.skill">
+        <field name="name">Power BI</field>
+        <field name="category">data</field>
+    </record>
+    <record id="skill_excel" model="stage.skill">
+        <field name="name">Excel</field>
+        <field name="category">data</field>
+    </record>
+    <record id="skill_data_analysis" model="stage.skill">
+        <field name="name">Analyse de données</field>
+        <field name="category">data</field>
+    </record>
+    <record id="skill_machine_learning" model="stage.skill">
+        <field name="name">Machine Learning</field>
+        <field name="category">data</field>
+    </record>
+    <record id="skill_gestion_projet" model="stage.skill">
+        <field name="name">Gestion de projet</field>
+        <field name="category">gestion</field>
+    </record>
+    <record id="skill_comptabilite" model="stage.skill">
+        <field name="name">Comptabilité</field>
+        <field name="category">gestion</field>
+    </record>
+    <record id="skill_marketing_digital" model="stage.skill">
+        <field name="name">Marketing digital</field>
+        <field name="category">gestion</field>
+    </record>
+    <record id="skill_erp" model="stage.skill">
+        <field name="name">ERP</field>
+        <field name="category">gestion</field>
+    </record>
+    <record id="skill_anglais" model="stage.skill">
+        <field name="name">Anglais</field>
+        <field name="category">langue</field>
+    </record>
+    <record id="skill_francais" model="stage.skill">
+        <field name="name">Français</field>
+        <field name="category">langue</field>
+    </record>
+    <record id="skill_arabe" model="stage.skill">
+        <field name="name">Arabe</field>
+        <field name="category">langue</field>
+    </record>
+    <record id="skill_travail_equipe" model="stage.skill">
+        <field name="name">Travail en équipe</field>
+        <field name="category">soft</field>
+    </record>
+    <record id="skill_communication" model="stage.skill">
+        <field name="name">Communication</field>
+        <field name="category">soft</field>
+    </record>
+    <record id="skill_autonomie" model="stage.skill">
+        <field name="name">Autonomie</field>
+        <field name="category">soft</field>
+    </record>
+</odoo>

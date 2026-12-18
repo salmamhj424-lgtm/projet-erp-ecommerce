@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Réglages n8n dans Recrutement > Configuration > Paramètres -->
+    <record id="res_config_settings_view_form_inherit_stage_matching" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.stage.matching</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="hr_recruitment.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='hr_recruitment']" position="inside">
+                <block title="Matching IA (n8n + Gemini)" name="stage_matching_settings">
+                    <setting id="stage_matching_webhook" string="Workflow n8n"
+                             help="Adresse du webhook n8n qui analyse les CV (vue depuis le conteneur Odoo).">
+                        <field name="stage_matching_webhook_url" placeholder="http://n8n:5678/webhook/stage-matching"/>
+                    </setting>
+                    <setting id="stage_matching_callback" string="Adresse d'Odoo pour n8n"
+                             help="Adresse d'Odoo vue depuis le conteneur n8n, pour renvoyer le résultat.">
+                        <field name="stage_matching_callback_base_url" placeholder="http://odoo:8069"/>
+                    </setting>
+                    <setting id="stage_matching_token" string="Jeton secret"
+                             help="n8n doit l'envoyer dans l'en-tête X-StageConnect-Token.">
+                        <field name="stage_matching_api_token" password="True"/>
+                        <button name="action_stage_matching_new_token" type="object"
+                                string="Générer un nouveau jeton" class="btn-link" icon="fa-refresh"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

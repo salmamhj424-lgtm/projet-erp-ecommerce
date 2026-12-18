@@ -1,0 +1,198 @@
+{
+  "name": "StageConnect - WF1 Matching IA (Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stage-matching",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "7a1c2a10-0001-4a00-8000-000000000001",
+      "name": "Webhook Odoo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6c0f2e2d-8e2f-4d7b-ac1f-4a1d9f2b3c02"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prépare la demande envoyée à Gemini à partir des données reçues d'Odoo\nconst body = $('Webhook Odoo').first().json.body;\nconst headers = $('Webhook Odoo').first().json.headers;\nconst prompt = `Tu es un recruteur qui évalue des candidatures de stage pour la plateforme StageConnect (ISG Sousse).\n\nOFFRE DE STAGE : ${body.job_name}\nDescription : ${body.job_description || '(aucune)'}\nCompétences demandées : ${(body.required_skills || []).join(', ') || '(aucune)'}\n\nCV DU CANDIDAT (${body.candidate_name}) :\n${(body.cv_text || '').slice(0, 15000)}\n\nListe des compétences connues de la plateforme : ${(body.known_skills || []).join(', ')}\n\nTâches :\n1. Donne un score de compatibilité entre 0 et 100 entre le CV et l'offre.\n2. Écris une justification courte en français (2 ou 3 phrases) : points forts et compétences manquantes.\n3. Liste les compétences présentes dans le CV. Utilise de préférence les noms exacts de la liste des compétences connues.`;\nreturn [{ json: {\n  applicant_id: body.applicant_id,\n  callback_url: body.callback_url,\n  token: headers['x-stageconnect-token'],\n  gemini_request: {\n    contents: [{ role: 'user', parts: [{ text: prompt }] }],\n    generationConfig: {\n      temperature: 0.2,\n      responseMimeType: 'application/json',\n      responseSchema: {\n        type: 'OBJECT',\n        properties: {\n          score: { type: 'INTEGER' },\n          justification: { type: 'STRING' },\n          skills: { type: 'ARRAY', items: { type: 'STRING' } }\n        },\n        required: ['score', 'justification', 'skills']\n      }\n    }\n  }\n}}];"
+      },
+      "id": "7a1c2a10-0002-4a00-8000-000000000002",
+      "name": "Préparer la demande",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_request) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "7a1c2a10-0003-4a00-8000-000000000003",
+      "name": "Gemini - analyse du CV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lit la réponse JSON de Gemini et prépare le résultat pour Odoo\nconst prep = $('Préparer la demande').first().json;\nconst text = $json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nconst ai = JSON.parse(text);\nreturn [{ json: {\n  callback_url: prep.callback_url,\n  token: prep.token,\n  result: {\n    applicant_id: prep.applicant_id,\n    score: Math.max(0, Math.min(100, Math.round(Number(ai.score) || 0))),\n    justification: ai.justification || '',\n    skills: Array.isArray(ai.skills) ? ai.skills : []\n  }\n}}];"
+      },
+      "id": "7a1c2a10-0004-4a00-8000-000000000004",
+      "name": "Lire la réponse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callback_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.result) }}",
+        "options": {}
+      },
+      "id": "7a1c2a10-0005-4a00-8000-000000000005",
+      "name": "Renvoyer le résultat à Odoo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Préparer la demande').first().json.callback_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Préparer la demande').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ applicant_id: $('Préparer la demande').first().json.applicant_id, error: 'Gemini indisponible : ' + ($json.error?.message || $json.error || 'erreur inconnue') }) }}",
+        "options": {}
+      },
+      "id": "7a1c2a10-0006-4a00-8000-000000000006",
+      "name": "Signaler l'erreur à Odoo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook Odoo": {
+      "main": [
+        [
+          {
+            "node": "Préparer la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer la demande": {
+      "main": [
+        [
+          {
+            "node": "Gemini - analyse du CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - analyse du CV": {
+      "main": [
+        [
+          {
+            "node": "Lire la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Signaler l'erreur à Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la réponse": {
+      "main": [
+        [
+          {
+            "node": "Renvoyer le résultat à Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Signaler l'erreur à Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

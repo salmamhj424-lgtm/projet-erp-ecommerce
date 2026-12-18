@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Compétences demandées sur la fiche de l'offre de stage -->
+    <record id="hr_job_view_form_inherit_stage_matching" model="ir.ui.view">
+        <field name="name">hr.job.form.inherit.stage.matching</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='department_id']" position="after">
+                <field name="stage_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"
+                       placeholder="Python, SQL, Power BI..."/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

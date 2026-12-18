@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stage_skill_view_list" model="ir.ui.view">
+        <field name="name">stage.skill.list</field>
+        <field name="model">stage.skill</field>
+        <field name="arch" type="xml">
+            <list string="Compétences" editable="bottom">
+                <field name="name"/>
+                <field name="category"/>
+                <field name="color" widget="color_picker" optional="hide"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="stage_skill_view_search" model="ir.ui.view">
+        <field name="name">stage.skill.search</field>
+        <field name="model">stage.skill</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher une compétence">
+                <field name="name"/>
+                <filter string="Archivées" name="inactive" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter string="Catégorie" name="group_category" context="{'group_by': 'category'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="stage_skill_action" model="ir.actions.act_window">
+        <field name="name">Compétences</field>
+        <field name="res_model">stage.skill</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_group_category': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Ajoutez une compétence</p>
+            <p>Les compétences sont reliées aux offres de stage et détectées dans les CV par l'IA.</p>
+        </field>
+    </record>
+</odoo>

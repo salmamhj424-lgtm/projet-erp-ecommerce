@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Formulaire de la candidature : bouton IA et onglet « Analyse IA » -->
+    <record id="hr_applicant_view_form_inherit_stage_matching" model="ir.ui.view">
+        <field name="name">hr.applicant.form.inherit.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_analyze_ai" type="object" string="Analyser avec l'IA"
+                        class="btn-primary" icon="fa-magic" invisible="not active or ai_state == 'pending'"
+                        groups="hr_recruitment.group_hr_recruitment_user"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Analyse IA" name="stage_matching_ai">
+                    <group>
+                        <group string="Résultat">
+                            <field name="ai_state" widget="badge"
+                                   decoration-info="ai_state == 'pending'"
+                                   decoration-success="ai_state == 'done'"
+                                   decoration-danger="ai_state == 'error'"/>
+                            <field name="ai_score" widget="progressbar" invisible="ai_state != 'done'"/>
+                            <field name="ai_level" widget="badge" invisible="ai_state != 'done'"
+                                   decoration-success="ai_level == 'high'"
+                                   decoration-warning="ai_level == 'medium'"
+                                   decoration-danger="ai_level == 'low'"/>
+                            <field name="ai_date" invisible="not ai_date"/>
+                            <field name="ai_request_date" invisible="ai_state != 'pending'"/>
+                            <field name="ai_error" invisible="ai_state != 'error'"/>
+                        </group>
+                        <group string="Compétences">
+                            <field name="job_stage_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="stage_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="stage_matched_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="stage_missing_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="stage_skill_match_rate" widget="progressbar"/>
+                        </group>
+                    </group>
+                    <group string="Justification de l'IA" invisible="not ai_justification">
+                        <field name="ai_justification" nolabel="1" colspan="2"/>
+                    </group>
+                    <button name="action_reset_ai" type="object" string="Réinitialiser l'analyse"
+                            class="btn-secondary" invisible="ai_state == 'none'"
+                            groups="hr_recruitment.group_hr_recruitment_user"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Tableau de matching : liste triée par score -->
+    <record id="stage_matching_applicant_view_list" model="ir.ui.view">
+        <field name="name">hr.applicant.list.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Tableau de matching" default_order="ai_score desc" create="false">
+                <field name="partner_name" string="Candidat"/>
+                <field name="job_id"/>
+                <field name="ai_score" widget="progressbar"/>
+                <field name="ai_level" widget="badge"
+                       decoration-success="ai_level == 'high'"
+                       decoration-warning="ai_level == 'medium'"
+                       decoration-danger="ai_level == 'low'"/>
+                <field name="stage_skill_match_rate" widget="progressbar" optional="show"/>
+                <field name="stage_skill_ids" widget="many2many_tags" optional="show" options="{'color_field': 'color'}"/>
+                <field name="ai_state" widget="badge" optional="show"
+                       decoration-info="ai_state == 'pending'"
+                       decoration-success="ai_state == 'done'"
+                       decoration-danger="ai_state == 'error'"/>
+                <field name="ai_date" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Tableau de matching : kanban par niveau -->
+    <record id="stage_matching_applicant_view_kanban" model="ir.ui.view">
+        <field name="name">hr.applicant.kanban.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="ai_level" default_order="ai_score desc" create="false" quick_create="false"
+                    group_create="false" group_delete="false" records_draggable="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field class="fw-bold" name="partner_name"/>
+                            <span class="badge text-bg-primary"><field name="ai_score"/>/100</span>
+                        </div>
+                        <field class="text-muted" name="job_id"/>
+                        <field name="stage_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Tableau de matching : pivot et graphique -->
+    <record id="stage_matching_applicant_view_pivot" model="ir.ui.view">
+        <field name="name">hr.applicant.pivot.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <pivot string="Analyse du matching" sample="1">
+                <field name="job_id" type="row"/>
+                <field name="ai_level" type="col"/>
+                <field name="ai_score" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="stage_matching_applicant_view_graph" model="ir.ui.view">
+        <field name="name">hr.applicant.graph.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <graph string="Score moyen par offre" type="bar" sample="1">
+                <field name="job_id"/>
+                <field name="ai_score" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="stage_matching_applicant_view_search" model="ir.ui.view">
+        <field name="name">hr.applicant.search.stage.matching</field>
+        <field name="model">hr.applicant</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher une candidature">
+                <field name="partner_name" string="Candidat"/>
+                <field name="job_id"/>
+                <field name="stage_skill_ids"/>
+                <filter string="Analysées" name="analysed" domain="[('ai_state', '=', 'done')]"/>
+                <filter string="Non analysées" name="not_analysed" domain="[('ai_state', 'in', ('none', 'error'))]"/>
+                <separator/>
+                <filter string="Compatibilité forte" name="high" domain="[('ai_level', '=', 'high')]"/>
+                <group>
+                    <filter string="Offre" name="group_job" context="{'group_by': 'job_id'}"/>
+                    <filter string="Compatibilité" name="group_level" context="{'group_by': 'ai_level'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="stage_matching_applicant_action" model="ir.actions.act_window">
+        <field name="name">Tableau de matching</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">list,kanban,pivot,graph,form</field>
+        <field name="search_view_id" ref="stage_matching_applicant_view_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('stage_matching_applicant_view_list')}),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('stage_matching_applicant_view_kanban')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('stage_matching_applicant_view_pivot')}),
+            (0, 0, {'view_mode': 'graph', 'view_id': ref('stage_matching_applicant_view_graph')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune candidature pour le moment</p>
+            <p>Ouvrez une candidature et cliquez sur « Analyser avec l'IA » pour obtenir son score.</p>
+        </field>
+    </record>
+</odoo>
