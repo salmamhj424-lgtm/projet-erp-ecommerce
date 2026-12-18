@@ -30,6 +30,13 @@ services:
       - N8N_PORT=5678
       - N8N_SECURE_COOKIE=false
 
+  # Serveur e-mail de test : Odoo envoie ses e-mails ici (SMTP mailpit:1025).
+  # Les e-mails reçus se lisent sur http://localhost:8025 (aucun e-mail ne part sur Internet).
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
 volumes:
   odoo19-db-data:
   odoo19-web-data:
