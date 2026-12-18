@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_stage_chat_session_manager,stage.chat.session responsable,model_stage_chat_session,stage_entreprise.group_stage_manager,1,1,1,1
+access_stage_chat_message_manager,stage.chat.message responsable,model_stage_chat_message,stage_entreprise.group_stage_manager,1,1,1,1
