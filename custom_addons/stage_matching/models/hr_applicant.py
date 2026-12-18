@@ -206,6 +206,13 @@ class HrApplicant(models.Model):
                                  score=score, level=dict(self._fields['ai_level'].selection).get(self.ai_level)))
         return True
 
+    def _apply_ai_error(self, message):
+        """Enregistre l'échec signalé par n8n (ex. Gemini indisponible)."""
+        self.ensure_one()
+        self.write({'ai_state': 'error', 'ai_error': str(message or '')[:1000]})
+        self.message_post(body=_("Analyse IA impossible : %s", self.ai_error))
+        return True
+
     def action_reset_ai(self):
         self.write({'ai_state': 'none', 'ai_score': 0, 'ai_justification': False,
                     'ai_date': False, 'ai_error': False})
