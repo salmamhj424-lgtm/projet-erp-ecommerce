@@ -37,6 +37,10 @@ class StageMatchingController(http.Controller):
         if not applicant:
             return request.make_json_response({'ok': False, 'error': "Candidature introuvable"}, status=404)
         try:
+            if data.get('error'):
+                # n8n signale un échec (ex. Gemini indisponible)
+                applicant._apply_ai_error(data['error'])
+                return request.make_json_response({'ok': True, 'applicant_id': applicant.id, 'state': 'error'})
             applicant._apply_ai_result(data)
         except Exception as error:
             _logger.exception("Matching IA : erreur pour la candidature %s", applicant_id)
