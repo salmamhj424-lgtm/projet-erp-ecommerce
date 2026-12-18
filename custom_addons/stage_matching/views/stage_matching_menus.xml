@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_stage_matching_root" name="Matching IA" sequence="45"
+              web_icon="stage_matching,static/description/icon.png"
+              groups="hr_recruitment.group_hr_recruitment_user"/>
+    <menuitem id="menu_stage_matching_board" name="Tableau de matching" parent="menu_stage_matching_root"
+              action="stage_matching_applicant_action" sequence="10"/>
+    <menuitem id="menu_stage_matching_config" name="Configuration" parent="menu_stage_matching_root"
+              sequence="100"/>
+    <menuitem id="menu_stage_matching_skills" name="Compétences" parent="menu_stage_matching_config"
+              action="stage_skill_action" sequence="10"/>
+    <menuitem id="menu_stage_matching_settings" name="Paramètres" parent="menu_stage_matching_config"
+              action="hr_recruitment.action_hr_recruitment_configuration" sequence="20"
+              groups="hr_recruitment.group_hr_recruitment_manager"/>
+</odoo>
