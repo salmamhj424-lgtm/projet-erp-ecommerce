@@ -1,0 +1,664 @@
+{
+  "name": "StageConnect - WF2 Chatbot du site (Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "stage-chatbot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "9b1c2a10-0001-4a00-8000-000000000001",
+      "name": "Message du site",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "8d2e4f60-1a2b-4c3d-9e8f-0a1b2c3d4e51"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Prépare la demande à Gemini : comprendre l'intention du visiteur et extraire les informations utiles\nconst body = $('Message du site').first().json.body;\nconst headers = $('Message du site').first().json.headers;\nconst history = (body.history || []).map(m => (m.role === 'user' ? 'Visiteur : ' : 'Assistant : ') + m.content).join('\\n');\nconst prompt = `Tu analyses un message envoyé au chatbot du site StageConnect (plateforme de stages de l'ISG Sousse).\n\nHistorique récent de la conversation :\n${history || '(début de conversation)'}\n\nNouveau message du visiteur : \"${body.message}\"\nE-mail déjà connu du visiteur : ${body.visitor_email || '(inconnu)'}\n\nChoisis UNE intention :\n- offres : il cherche un stage ou veut voir des offres\n- candidature : il veut connaître l'état de sa candidature\n- convention : question sur les conventions de stage (signature, étapes, documents)\n- partenariat : une entreprise veut proposer des stages ou devenir partenaire\n- contact : il demande à parler à une personne / être rappelé\n- autre : salutation ou autre question\n\nExtrais aussi, si présents (sinon chaîne vide) : domaine, ville, remunere (true/false), mots (mots-clés du poste),\nemail, reference (format CAND-00012), entreprise, contact (nom de la personne), telephone.\nPour partenariat, ne choisis cette intention que si le nom de l'entreprise est connu ; sinon choisis \"autre\".`;\nreturn [{ json: {\n  session: body.session, message: body.message, history: body.history || [],\n  visitor_email: body.visitor_email || '', odoo_api: body.odoo_api,\n  token: headers['x-stageconnect-token'],\n  gemini_request: {\n    contents: [{ role: 'user', parts: [{ text: prompt }] }],\n    generationConfig: {\n      temperature: 0, responseMimeType: 'application/json',\n      responseSchema: { type: 'OBJECT', properties: {\n        intent: { type: 'STRING', enum: ['offres','candidature','convention','partenariat','contact','autre'] },\n        domaine: { type: 'STRING' }, ville: { type: 'STRING' }, remunere: { type: 'BOOLEAN' }, mots: { type: 'STRING' },\n        email: { type: 'STRING' }, reference: { type: 'STRING' }, entreprise: { type: 'STRING' },\n        contact: { type: 'STRING' }, telephone: { type: 'STRING' } },\n        required: ['intent'] }\n    }\n  }\n}}];"
+      },
+      "id": "9b1c2a10-0002-4a00-8000-000000000002",
+      "name": "Préparer l'analyse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_request) }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "9b1c2a10-0003-4a00-8000-000000000003",
+      "name": "Gemini - comprendre la demande",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 2. Lit l'intention renvoyée par Gemini (logique métier : valeurs par défaut et validation)\nconst prep = $('Préparer l\\'analyse').first().json;\nconst text = $json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nconst ai = JSON.parse(text);\nconst allowed = ['offres','candidature','convention','partenariat','contact','autre'];\nconst intent = allowed.includes(ai.intent) ? ai.intent : 'autre';\nreturn [{ json: {\n  intent, session: prep.session, message: prep.message, history: prep.history,\n  odoo_api: prep.odoo_api, token: prep.token,\n  params: {\n    domaine: ai.domaine || '', ville: ai.ville || '', remunere: ai.remunere === true, mots: ai.mots || '',\n    email: ai.email || prep.visitor_email || '', reference: ai.reference || '',\n    entreprise: ai.entreprise || '', contact: ai.contact || '', telephone: ai.telephone || '',\n  }\n}}];"
+      },
+      "id": "9b1c2a10-0004-4a00-8000-000000000004",
+      "name": "Lire l'intention",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        200
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-offres",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "offres",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "offres"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-candidature",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "candidature",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "candidature"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-partenariat",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "partenariat",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "partenariat"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r-contact",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "contact",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "contact"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "convention / autre"
+        }
+      },
+      "id": "9b1c2a10-0005-4a00-8000-000000000005",
+      "name": "Selon l'intention",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        880,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Lire l\\'intention').first().json.odoo_api }}/offres",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Lire l\\'intention').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domaine: $json.params.domaine, ville: $json.params.ville, remunere: $json.params.remunere, mots: $json.params.mots }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9b1c2a10-0006-4a00-8000-000000000006",
+      "name": "Odoo - chercher des offres",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Lire l\\'intention').first().json.odoo_api }}/candidature",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Lire l\\'intention').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ email: $json.params.email, reference: $json.params.reference }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9b1c2a10-0007-4a00-8000-000000000007",
+      "name": "Odoo - suivi de candidature",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        140
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Lire l\\'intention').first().json.odoo_api }}/partenariat",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Lire l\\'intention').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $json.session, entreprise: $json.params.entreprise, contact: $json.params.contact, email: $json.params.email, telephone: $json.params.telephone, message: $json.message }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9b1c2a10-0008-4a00-8000-000000000008",
+      "name": "Odoo - créer une piste CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        280
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Lire l\\'intention').first().json.odoo_api }}/contact",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Lire l\\'intention').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $json.session, nom: $json.params.contact, email: $json.params.email, message: $json.message }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9b1c2a10-0009-4a00-8000-000000000009",
+      "name": "Odoo - demander un humain",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        420
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 3. Prépare la réponse : l'intention + les données lues ou écrites dans Odoo\nconst ctx = $('Lire l\\'intention').first().json;\nconst odoo = ctx.intent === 'convention' || ctx.intent === 'autre' ? {} : $json;\nconst history = (ctx.history || []).map(m => (m.role === 'user' ? 'Visiteur : ' : 'Assistant : ') + m.content).join('\\n');\nconst faq = `Informations sur StageConnect :\n- Les offres sont sur la page /stages (filtres : domaine, ville, durée, rémunération) ; les entreprises sur /entreprises.\n- Pour postuler : bouton « Postuler » sur l'offre, avec le CV en PDF. La référence CAND-xxxxx est affichée sur la page de confirmation juste après l'envoi (aucun e-mail n'est envoyé).\n- Suivi d'une candidature : il faut l'e-mail ET la référence CAND-xxxxx.\n- Convention de stage : document entre l'étudiant, l'ISG Sousse et l'entreprise. Étapes : brouillon, soumise, validée,\n  signée (le PDF signé est obligatoire), terminée. Elle est préparée par le responsable des stages après l'acceptation.\n- Une entreprise peut devenir partenaire : l'équipe la recontacte.`;\nconst prompt = `Tu es l'assistant du site StageConnect. Réponds en français, poliment, en 2 à 5 phrases maximum,\nsans inventer d'information (ne parle jamais d'e-mail de confirmation). Donne les liens /stages/... tels quels quand tu cites une offre.\n\n${faq}\n\nHistorique : ${history || '(début)'}\nMessage du visiteur : \"${ctx.message}\"\nIntention détectée : ${ctx.intent}\nDonnées d'Odoo (JSON) : ${JSON.stringify(odoo)}\n\nConsignes selon l'intention :\n- offres : présente les offres trouvées (titre, entreprise, ville, rémunération, lien). Si aucune, propose /stages.\n- candidature : si trouvee=false, explique qu'il faut l'e-mail et la référence CAND-xxxxx. Sinon donne l'étape.\n- partenariat : confirme que la demande est enregistrée et que l'équipe va recontacter l'entreprise.\n- contact : confirme qu'un responsable des stages va le recontacter ; demande son e-mail s'il manque.\n- convention / autre : réponds avec les informations ci-dessus.`;\nreturn [{ json: { ctx, lead_id: odoo.lead_id || null, gemini_request: {\n  contents: [{ role: 'user', parts: [{ text: prompt }] }],\n  generationConfig: { temperature: 0.3, maxOutputTokens: 400 }\n}}}];"
+      },
+      "id": "9b1c2a10-0010-4a00-8000-000000000010",
+      "name": "Préparer la réponse",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.gemini_request) }}",
+        "options": {
+          "timeout": 35000
+        }
+      },
+      "id": "9b1c2a10-0011-4a00-8000-000000000011",
+      "name": "Gemini - rédiger la réponse",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        200
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput",
+      "credentials": {
+        "googlePalmApi": {
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 4. Réponse finale renvoyée au site\nconst prep = $('Préparer la réponse').first().json;\nconst reply = $json.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim();\nreturn [{ json: { reply: reply || \"Je n'ai pas compris, pouvez-vous reformuler ?\", intent: prep.ctx.intent, lead_id: prep.lead_id } }];"
+      },
+      "id": "9b1c2a10-0012-4a00-8000-000000000012",
+      "name": "Réponse finale",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "9b1c2a10-0013-4a00-8000-000000000013",
+      "name": "Répondre au site",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2040,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Secours : l'IA n'a pas répondu -> message de secours et transfert vers un humain\nlet session = '', odoo_api = '', token = '', message = '';\ntry { const p = $('Préparer l\\'analyse').first().json; session = p.session; odoo_api = p.odoo_api; token = p.token; message = p.message; } catch (e) {}\nreturn [{ json: { session, odoo_api, token, message,\n  reply: \"Désolé, l'assistant est momentanément indisponible. Votre question a été transmise au responsable des stages, qui vous recontactera. Vous pouvez aussi consulter les offres sur /stages.\",\n  intent: 'contact' } }];"
+      },
+      "id": "9b1c2a10-0014-4a00-8000-000000000014",
+      "name": "Message de secours",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1360,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Message de secours').first().json.odoo_api }}/contact",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-StageConnect-Token",
+              "value": "={{ $('Message de secours').first().json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ session: $json.session, message: 'Assistant IA indisponible. Question : ' + $json.message }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "9b1c2a10-0015-4a00-8000-000000000015",
+      "name": "Odoo - transfert vers un humain",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        560
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Message de secours').first().json;\nreturn [{ json: { reply: s.reply, intent: s.intent } }];"
+      },
+      "id": "9b1c2a10-0016-4a00-8000-000000000016",
+      "name": "Réponse de secours",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        560
+      ]
+    }
+  ],
+  "connections": {
+    "Message du site": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'analyse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'analyse": {
+      "main": [
+        [
+          {
+            "node": "Gemini - comprendre la demande",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - comprendre la demande": {
+      "main": [
+        [
+          {
+            "node": "Lire l'intention",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message de secours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire l'intention": {
+      "main": [
+        [
+          {
+            "node": "Selon l'intention",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message de secours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Selon l'intention": {
+      "main": [
+        [
+          {
+            "node": "Odoo - chercher des offres",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo - suivi de candidature",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo - créer une piste CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Odoo - demander un humain",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Préparer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - chercher des offres": {
+      "main": [
+        [
+          {
+            "node": "Préparer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - suivi de candidature": {
+      "main": [
+        [
+          {
+            "node": "Préparer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - créer une piste CRM": {
+      "main": [
+        [
+          {
+            "node": "Préparer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - demander un humain": {
+      "main": [
+        [
+          {
+            "node": "Préparer la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer la réponse": {
+      "main": [
+        [
+          {
+            "node": "Gemini - rédiger la réponse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini - rédiger la réponse": {
+      "main": [
+        [
+          {
+            "node": "Réponse finale",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message de secours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réponse finale": {
+      "main": [
+        [
+          {
+            "node": "Répondre au site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message de secours": {
+      "main": [
+        [
+          {
+            "node": "Odoo - transfert vers un humain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo - transfert vers un humain": {
+      "main": [
+        [
+          {
+            "node": "Réponse de secours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Réponse de secours": {
+      "main": [
+        [
+          {
+            "node": "Répondre au site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
