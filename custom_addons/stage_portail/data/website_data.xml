@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Exécuté à chaque installation / mise à jour du module : un seul menu pour les offres (« Stages ») -->
+    <function model="website.menu" name="_stage_portail_remove_jobs_menu"/>
+</odoo>
