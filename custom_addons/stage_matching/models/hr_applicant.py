@@ -1,6 +1,7 @@
 import base64
 import io
 import logging
+from datetime import timedelta
 
 import requests
 
@@ -15,6 +16,8 @@ _logger = logging.getLogger(__name__)
 # Seuils du niveau de compatibilité (score IA sur 100)
 LEVEL_STRONG = 75
 LEVEL_MEDIUM = 50
+# Au-delà de ce délai sans réponse de n8n, l'analyse passe en erreur
+AI_TIMEOUT_MINUTES = 10
 
 
 class HrApplicant(models.Model):
@@ -46,6 +49,7 @@ class HrApplicant(models.Model):
         ('error', "Erreur"),
     ], string="État de l'analyse", default='none', required=True, copy=False, tracking=True)
     ai_date = fields.Datetime(string="Date de l'analyse", readonly=True, copy=False)
+    ai_request_date = fields.Datetime(string="Date de la demande", readonly=True, copy=False)
     ai_error = fields.Text(string="Message d'erreur", readonly=True, copy=False)
 
     _ai_score_range = models.Constraint(
@@ -135,7 +139,7 @@ class HrApplicant(models.Model):
             if not payload['cv_text'] and not payload['cv_file_base64']:
                 raise UserError(_("Ajoutez d'abord le CV (PDF) en pièce jointe ou des notes sur le candidat."))
             requests_to_send.append((applicant.id, payload))
-        self.write({'ai_state': 'pending', 'ai_error': False})
+        self.write({'ai_state': 'pending', 'ai_error': False, 'ai_request_date': fields.Datetime.now()})
         for applicant in self:
             applicant.message_post(body=_("Analyse IA demandée au workflow n8n."))
 
@@ -215,4 +219,17 @@ class HrApplicant(models.Model):
 
     def action_reset_ai(self):
         self.write({'ai_state': 'none', 'ai_score': 0, 'ai_justification': False,
-                    'ai_date': False, 'ai_error': False})
+                    'ai_date': False, 'ai_request_date': False, 'ai_error': False})
+
+    @api.model
+    def _cron_ai_timeout(self):
+        """Tâche planifiée : une analyse restée « en cours » trop longtemps passe en erreur
+        (ex. n8n arrêté ou Odoo injoignable au moment du retour)."""
+        limit = fields.Datetime.now() - timedelta(minutes=AI_TIMEOUT_MINUTES)
+        stuck = self.search([('ai_state', '=', 'pending'), '|',
+                             ('ai_request_date', '<', limit),
+                             ('ai_request_date', '=', False)])
+        for applicant in stuck:
+            applicant._apply_ai_error(_("Pas de réponse du workflow n8n après %s minutes. "
+                                        "Relancez l'analyse.", AI_TIMEOUT_MINUTES))
+        return True
