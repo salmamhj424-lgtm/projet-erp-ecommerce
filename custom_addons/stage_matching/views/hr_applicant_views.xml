@@ -25,6 +25,7 @@
                                    decoration-warning="ai_level == 'medium'"
                                    decoration-danger="ai_level == 'low'"/>
                             <field name="ai_date" invisible="not ai_date"/>
+                            <field name="ai_request_date" invisible="ai_state != 'pending'"/>
                             <field name="ai_error" invisible="ai_state != 'error'"/>
                         </group>
                         <group string="Compétences">
