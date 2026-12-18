@@ -27,6 +27,7 @@
                             <field name="ai_date" invisible="not ai_date"/>
                             <field name="ai_request_date" invisible="ai_state != 'pending'"/>
                             <field name="ai_error" invisible="ai_state != 'error'"/>
+                            <field name="ai_decision_done" invisible="ai_state != 'done'"/>
                         </group>
                         <group string="Compétences">
                             <field name="job_stage_skill_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
@@ -132,7 +133,7 @@
                 <filter string="Analysées" name="analysed" domain="[('ai_state', '=', 'done')]"/>
                 <filter string="Non analysées" name="not_analysed" domain="[('ai_state', 'in', ('none', 'error'))]"/>
                 <separator/>
-                <filter string="Compatibilité forte" name="high" domain="[('ai_level', '=', 'high')]"/>
+                <filter string="Très compatibles" name="high" domain="[('ai_level', '=', 'high')]"/>
                 <group>
                     <filter string="Offre" name="group_job" context="{'group_by': 'job_id'}"/>
                     <filter string="Compatibilité" name="group_level" context="{'group_by': 'ai_level'}"/>

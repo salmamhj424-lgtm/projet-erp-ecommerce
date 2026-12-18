@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Motif de refus utilisé quand l'analyse IA classe la candidature « Non retenu » (score < 40).
+         Pas de modèle d'e-mail : la réponse au candidat est rédigée par l'IA dans le workflow n8n. -->
+    <record id="refuse_reason_ai" model="hr.applicant.refuse.reason">
+        <field name="name">Profil non compatible (analyse IA)</field>
+        <field name="template_id" eval="False"/>
+    </record>
+</odoo>
