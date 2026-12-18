@@ -154,12 +154,13 @@ class StagePortal(http.Controller):
             _logger.warning("Portail : analyse IA non lancée pour la candidature %s : %s",
                             applicant.id, error_ai)
 
-        return request.redirect('/stages/merci?offre=%s' % job.id)
+        return request.redirect('/stages/merci?offre=%s&ref=CAND-%05d' % (job.id, applicant.id))
 
     @http.route('/stages/merci', type='http', auth='public', website=True, sitemap=False)
-    def stage_thanks(self, offre=None, **kw):
+    def stage_thanks(self, offre=None, ref=None, **kw):
         job = self._get_published_job(int(offre)) if offre and str(offre).isdigit() else None
-        return request.render('stage_portail.apply_thanks', {'job': job})
+        reference = ref if ref and re.fullmatch(r'CAND-\d{5,}', ref) else None
+        return request.render('stage_portail.apply_thanks', {'job': job, 'reference': reference})
 
     # ------------------------------------------------------------------
     # Page /entreprises : entreprises partenaires et leurs offres
