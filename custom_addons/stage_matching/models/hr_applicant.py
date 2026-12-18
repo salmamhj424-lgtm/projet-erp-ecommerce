@@ -309,8 +309,11 @@ class HrApplicant(models.Model):
         if not partner:
             self.message_post(body=_("E-mail non envoyé : la candidature n'a pas d'adresse e-mail."))
             return False
+        # L'e-mail part au nom de la société (StageConnect <contact@...>), pas d'OdooBot
+        company = self.company_id or self.env.company
         self.message_post(
             body=body, subject=subject, partner_ids=partner.ids,
+            author_id=company.partner_id.id, email_from=company.email_formatted or None,
             message_type='comment', subtype_xmlid='mail.mt_comment')
         return True
 
