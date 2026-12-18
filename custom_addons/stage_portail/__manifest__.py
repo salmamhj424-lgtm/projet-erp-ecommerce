@@ -1,6 +1,6 @@
 {
     'name': "StageConnect - Portail web des stages",
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'summary': "Site public : offres de stage, entreprises partenaires, candidature en ligne et espace entreprise",
     'description': """
 Module 4 du projet StageConnect (Plateforme de Recrutement, Stages et Opportunités).
@@ -20,10 +20,12 @@ Module 4 du projet StageConnect (Plateforme de Recrutement, Stages et Opportunit
     'data': [
         'security/ir.model.access.csv',
         'data/stage_chat_data.xml',
+        'data/website_data.xml',
         'views/hr_job_views.xml',
         'views/stage_chat_views.xml',
         'views/portal_templates.xml',
         'views/website_menus.xml',
+        'views/website_layout.xml',
     ],
     'assets': {
         'web.assets_frontend': [
