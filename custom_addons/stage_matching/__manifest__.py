@@ -18,6 +18,7 @@ Module 3 du projet StageConnect (Plateforme de Recrutement, Stages et Opportunit
     'data': [
         'security/ir.model.access.csv',
         'data/stage_skill_data.xml',
+        'data/ir_cron.xml',
         'views/stage_skill_views.xml',
         'views/hr_job_views.xml',
         'views/hr_applicant_views.xml',
