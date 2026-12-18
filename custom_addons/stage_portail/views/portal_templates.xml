@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Carte d'une offre (réutilisée dans /stages et /entreprises/<id>) -->
+    <template id="stage_card" name="Carte d'une offre de stage">
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column">
+                    <span class="badge text-bg-light align-self-start mb-2"
+                          t-out="sector_labels.get(job.stage_sector) or ''"/>
+                    <h5 class="card-title" t-out="job.name"/>
+                    <p class="text-muted mb-2">
+                        <i class="fa fa-building-o me-1" title="Entreprise"/><t t-out="job.partner_company_id.name"/>
+                    </p>
+                    <ul class="list-unstyled small mb-3">
+                        <li t-if="job.stage_city"><i class="fa fa-map-marker me-1" title="Ville"/><t t-out="job.stage_city"/></li>
+                        <li><i class="fa fa-clock-o me-1" title="Durée"/><t t-out="job.stage_duration_weeks"/> semaines</li>
+                        <li>
+                            <i class="fa fa-money me-1" title="Rémunération"/>
+                            <t t-if="job.stage_allowance"><t t-out="int(job.stage_allowance)"/> DT / mois</t>
+                            <t t-else="">Non rémunéré</t>
+                        </li>
+                    </ul>
+                    <a t-attf-href="/stages/#{job.id}" class="btn btn-primary mt-auto">Voir l'offre</a>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- /stages : liste des offres avec filtres -->
+    <template id="stages_list" name="Offres de stage">
+        <t t-set="additional_title" t-value="'Offres de stage'"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <h1 class="mb-1">Offres de stage</h1>
+                <p class="lead text-muted">Trouvez votre stage parmi les offres de nos entreprises partenaires.</p>
+
+                <form action="/stages" method="get" class="row g-2 align-items-end mb-4 p-3 bg-light rounded">
+                    <div class="col-md-3">
+                        <label class="form-label small" for="f_domaine">Domaine</label>
+                        <select id="f_domaine" name="domaine" class="form-select">
+                            <option value="">Tous</option>
+                            <t t-foreach="sectors" t-as="s">
+                                <option t-att-value="s[0]" t-att-selected="filters['domaine'] == s[0]" t-out="s[1]"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small" for="f_ville">Ville</label>
+                        <select id="f_ville" name="ville" class="form-select">
+                            <option value="">Toutes</option>
+                            <t t-foreach="cities" t-as="c">
+                                <option t-att-value="c" t-att-selected="filters['ville'] == c" t-out="c"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small" for="f_duree">Durée</label>
+                        <select id="f_duree" name="duree" class="form-select">
+                            <option value="">Toutes</option>
+                            <t t-foreach="durations" t-as="d">
+                                <option t-att-value="d[0]" t-att-selected="filters['duree'] == d[0]" t-out="d[1]"/>
+                            </t>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small" for="f_rem">Rémunération</label>
+                        <select id="f_rem" name="remuneration" class="form-select">
+                            <option value="">Toutes</option>
+                            <option value="oui" t-att-selected="filters['remuneration'] == 'oui'">Rémunéré</option>
+                            <option value="non" t-att-selected="filters['remuneration'] == 'non'">Non rémunéré</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-primary">Filtrer</button>
+                    </div>
+                </form>
+
+                <p class="text-muted"><t t-out="len(jobs)"/> offre(s) trouvée(s)</p>
+                <div class="row">
+                    <t t-foreach="jobs" t-as="job">
+                        <t t-call="stage_portail.stage_card"/>
+                    </t>
+                </div>
+                <div t-if="not jobs" class="alert alert-info">
+                    Aucune offre ne correspond à votre recherche. <a href="/stages">Voir toutes les offres</a>.
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- /stages/<id> : détail d'une offre et formulaire « Postuler » -->
+    <template id="stage_detail" name="Détail d'une offre de stage">
+        <t t-set="additional_title" t-value="job.name"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <a href="/stages" class="small">&#8592; Toutes les offres</a>
+                <div class="row mt-3">
+                    <div class="col-lg-7 mb-4">
+                        <span class="badge text-bg-light mb-2" t-out="sector_labels.get(job.stage_sector) or ''"/>
+                        <h1 t-out="job.name"/>
+                        <p class="lead">
+                            <a t-attf-href="/entreprises/#{job.partner_company_id.id}" t-out="job.partner_company_id.name"/>
+                        </p>
+                        <ul class="list-inline text-muted">
+                            <li class="list-inline-item" t-if="job.stage_city"><i class="fa fa-map-marker me-1" title="Ville"/><t t-out="job.stage_city"/></li>
+                            <li class="list-inline-item"><i class="fa fa-clock-o me-1" title="Durée"/><t t-out="job.stage_duration_weeks"/> semaines</li>
+                            <li class="list-inline-item">
+                                <i class="fa fa-money me-1" title="Rémunération"/>
+                                <t t-if="job.stage_allowance"><t t-out="int(job.stage_allowance)"/> DT / mois</t>
+                                <t t-else="">Non rémunéré</t>
+                            </li>
+                        </ul>
+                        <h4 class="mt-4">Description</h4>
+                        <div t-if="job.description" t-out="job.description"/>
+                        <p t-else="" class="text-muted">Pas de description.</p>
+                        <t t-if="job.stage_skill_ids">
+                            <h4 class="mt-4">Compétences demandées</h4>
+                            <t t-foreach="job.stage_skill_ids" t-as="skill">
+                                <span class="badge text-bg-primary me-1 mb-1" t-out="skill.name"/>
+                            </t>
+                        </t>
+                    </div>
+                    <div class="col-lg-5">
+                        <div class="card shadow-sm" id="postuler">
+                            <div class="card-body">
+                                <h4 class="card-title">Postuler à cette offre</h4>
+                                <form t-attf-action="/stages/#{job.id}/postuler" method="post" enctype="multipart/form-data">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="a_name">Nom complet *</label>
+                                        <input id="a_name" type="text" name="name" required="required"
+                                               t-att-value="values.get('name')"
+                                               t-attf-class="form-control #{'is-invalid' if error.get('name') else ''}"/>
+                                        <div class="invalid-feedback" t-out="error.get('name')"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="a_email">E-mail *</label>
+                                        <input id="a_email" type="email" name="email" required="required"
+                                               t-att-value="values.get('email')"
+                                               t-attf-class="form-control #{'is-invalid' if error.get('email') else ''}"/>
+                                        <div class="invalid-feedback" t-out="error.get('email')"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="a_phone">Téléphone</label>
+                                        <input id="a_phone" type="tel" name="phone" class="form-control"
+                                               t-att-value="values.get('phone')"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="a_cv">CV (PDF, 5 Mo max.) *</label>
+                                        <input id="a_cv" type="file" name="cv" accept="application/pdf,.pdf" required="required"
+                                               t-attf-class="form-control #{'is-invalid' if error.get('cv') else ''}"/>
+                                        <div class="invalid-feedback" t-out="error.get('cv')"/>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label" for="a_msg">Message (facultatif)</label>
+                                        <textarea id="a_msg" name="message" rows="3" class="form-control"><t t-out="values.get('message') or ''"/></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">Envoyer ma candidature</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <!-- Page de remerciement après la candidature -->
+    <template id="apply_thanks" name="Candidature envoyée">
+        <t t-set="additional_title" t-value="'Candidature envoyée'"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5 text-center">
+                <i class="fa fa-check-circle fa-4x text-success mb-3" title="Envoyée"/>
+                <h1>Merci, votre candidature est envoyée !</h1>
+                <p class="lead" t-if="job">
+                    Offre : <strong t-out="job.name"/> chez <strong t-out="job.partner_company_id.name"/>.
+                </p>
+                <p class="text-muted">L'entreprise étudiera votre profil et vous contactera par e-mail.</p>
+                <a href="/stages" class="btn btn-primary mt-3">Voir d'autres offres</a>
+            </div>
+        </t>
+    </template>
+
+    <!-- /entreprises : entreprises partenaires -->
+    <template id="companies_list" name="Entreprises partenaires">
+        <t t-set="additional_title" t-value="'Entreprises partenaires'"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <h1 class="mb-1">Nos entreprises partenaires</h1>
+                <p class="lead text-muted">Elles accueillent les stagiaires de StageConnect.</p>
+                <div class="row">
+                    <t t-foreach="companies" t-as="company">
+                        <t t-set="nb_jobs" t-value="len(company.job_ids.filtered(lambda j: j.stage_published and j.active))"/>
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body d-flex flex-column">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
+                                             class="me-3 rounded" style="width:56px;height:56px;object-fit:contain;" alt="Logo"/>
+                                        <div>
+                                            <h5 class="mb-0" t-out="company.name"/>
+                                            <small class="text-muted" t-out="sector_labels.get(company.sector) or ''"/>
+                                        </div>
+                                    </div>
+                                    <p class="small mb-2" t-if="company.city"><i class="fa fa-map-marker me-1" title="Ville"/><t t-out="company.city"/></p>
+                                    <p class="small text-muted"><t t-out="nb_jobs"/> offre(s) de stage</p>
+                                    <a t-attf-href="/entreprises/#{company.id}" class="btn btn-outline-primary mt-auto">Découvrir</a>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+                <div t-if="not companies" class="alert alert-info">Aucune entreprise partenaire pour le moment.</div>
+            </div>
+        </t>
+    </template>
+
+    <!-- /entreprises/<id> : fiche d'une entreprise -->
+    <template id="company_detail" name="Fiche entreprise">
+        <t t-set="additional_title" t-value="company.name"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <a href="/entreprises" class="small">&#8592; Toutes les entreprises</a>
+                <div class="d-flex align-items-center mt-3 mb-3">
+                    <img t-if="company.logo" t-att-src="image_data_uri(company.logo)"
+                         class="me-3 rounded" style="width:80px;height:80px;object-fit:contain;" alt="Logo"/>
+                    <div>
+                        <h1 class="mb-0" t-out="company.name"/>
+                        <span class="text-muted" t-out="sector_labels.get(company.sector) or ''"/>
+                        <span class="text-muted" t-if="company.city"> · <t t-out="company.city"/></span>
+                    </div>
+                </div>
+                <div t-if="company.description" t-out="company.description" class="mb-3"/>
+                <p t-if="company.website"><a t-att-href="company.website" target="_blank" rel="noopener" t-out="company.website"/></p>
+                <h3 class="mt-4 mb-3">Offres de stage</h3>
+                <div class="row">
+                    <t t-foreach="jobs" t-as="job">
+                        <t t-call="stage_portail.stage_card"/>
+                    </t>
+                </div>
+                <div t-if="not jobs" class="alert alert-info">Cette entreprise n'a pas d'offre publiée pour le moment.</div>
+            </div>
+        </t>
+    </template>
+
+    <!-- /mon-espace : espace de l'entreprise connectée -->
+    <template id="company_space" name="Espace entreprise">
+        <t t-set="additional_title" t-value="'Mon espace entreprise'"/>
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <h1 class="mb-1">Mon espace entreprise</h1>
+                <div t-if="not companies" class="alert alert-warning mt-3">
+                    Votre compte n'est lié à aucune entreprise partenaire. Contactez le responsable des stages.
+                </div>
+                <t t-else="">
+                    <p class="lead text-muted" t-out="', '.join(companies.mapped('name'))"/>
+
+                    <h3 class="mt-4">Mes offres de stage</h3>
+                    <table class="table table-sm align-middle">
+                        <thead><tr><th>Offre</th><th>Publiée</th><th class="text-end">Candidatures</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="jobs" t-as="job">
+                                <td>
+                                    <a t-if="job.stage_published" t-attf-href="/stages/#{job.id}" t-out="job.name"/>
+                                    <span t-else="" t-out="job.name"/>
+                                </td>
+                                <td>
+                                    <span t-if="job.stage_published" class="badge text-bg-success">Oui</span>
+                                    <span t-else="" class="badge text-bg-secondary">Non</span>
+                                </td>
+                                <td class="text-end" t-out="counts.get(job.id, 0)"/>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 class="mt-4">Candidats présélectionnés</h3>
+                    <p class="text-muted small">Candidats dont le score IA est d'au moins <t t-out="min_score"/>/100, du meilleur au moins bon.</p>
+                    <table class="table align-middle" t-if="applicants">
+                        <thead><tr><th>Candidat</th><th>Offre</th><th>Score IA</th><th>Avis de l'IA</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="applicants" t-as="app">
+                                <td>
+                                    <strong t-out="app.partner_name"/><br/>
+                                    <small class="text-muted" t-out="app.email_from"/>
+                                </td>
+                                <td t-out="app.job_id.name"/>
+                                <td>
+                                    <span t-attf-class="badge #{'text-bg-success' if app.ai_level == 'high' else 'text-bg-warning'}">
+                                        <t t-out="app.ai_score"/>/100
+                                    </span>
+                                </td>
+                                <td class="small" t-out="app.ai_justification"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div t-else="" class="alert alert-info">Aucun candidat présélectionné pour le moment.</div>
+                </t>
+            </div>
+        </t>
+    </template>
+</odoo>

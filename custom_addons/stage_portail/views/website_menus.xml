@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Liens dans le menu du site web -->
+    <record id="menu_portal_stages" model="website.menu">
+        <field name="name">Stages</field>
+        <field name="url">/stages</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">20</field>
+    </record>
+    <record id="menu_portal_companies" model="website.menu">
+        <field name="name">Entreprises</field>
+        <field name="url">/entreprises</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">21</field>
+    </record>
+    <record id="menu_portal_space" model="website.menu">
+        <field name="name">Mon espace</field>
+        <field name="url">/mon-espace</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">22</field>
+    </record>
+</odoo>
