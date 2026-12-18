@@ -220,7 +220,15 @@ class HrApplicant(models.Model):
         self.write(vals)
         self.message_post(body=_("Analyse IA terminée : score %(score)s/100 (%(level)s).",
                                  score=score, level=dict(self._fields['ai_level'].selection).get(self.ai_level)))
-        self._apply_ai_decision(data.get('email_body'))
+        # La suite (étape, activité, e-mail) se fait en « tout ou rien » : en cas d'erreur, rien n'est
+        # enregistré à moitié, le score reste enregistré et l'erreur est notée dans le fil de discussion.
+        try:
+            with self.env.cr.savepoint():
+                self._apply_ai_decision(data.get('email_body'))
+        except Exception as error:
+            _logger.exception("Matching IA : suite automatique impossible pour la candidature %s", self.id)
+            self.message_post(body=_("Suite automatique non faite (%s). Relancez l'analyse ou "
+                                     "faites la suite à la main.", error))
         return True
 
     # ------------------------------------------------------------------
@@ -230,24 +238,19 @@ class HrApplicant(models.Model):
         """Très compatible : étape « Premier entretien », e-mail de convocation et activité
         « Planifier un entretien » pour le recruteur. À étudier : étape « Qualification ».
         Non retenu : motif de refus et e-mail de réponse rédigé par l'IA (n8n).
-        Rien n'est fait deux fois, et un candidat déjà avancé dans le pipeline ne recule pas."""
+        Rien n'est fait deux fois, et un candidat déjà avancé dans le pipeline ne recule pas.
+        L'e-mail au candidat part en DERNIER, quand tout le reste a réussi."""
         self.ensure_one()
         if self.ai_decision_done or self.ai_state != 'done' or not self.active or self.refuse_reason_id:
             return False
         level = self.ai_level
-        vals = {'ai_decision_done': True}
-        stage = STAGE_BY_LEVEL.get(level) and self.env.ref(STAGE_BY_LEVEL[level], raise_if_not_found=False)
-        if stage and (not self.stage_id or self.stage_id.sequence < stage.sequence):
-            vals['stage_id'] = stage.id
-        if level == 'low':
-            vals['refuse_reason_id'] = self.env.ref('stage_matching.refuse_reason_ai').id
-            vals['refuse_date'] = fields.Datetime.now()
-        self.write(vals)
-
         candidate = self.partner_name or self.partner_id.name or _("Madame, Monsieur")
         job = self.job_id.name or _("stage")
+
+        # 1. Préparer l'e-mail (avant toute écriture)
+        email = None
         if level == 'high':
-            body = Markup(
+            email = (_("Convocation à un entretien - %s", job), Markup(
                 "<p>%s</p><p>%s</p><p>%s</p><p>%s<br/>%s</p>"
             ) % (
                 _("Bonjour %s,", candidate),
@@ -256,15 +259,7 @@ class HrApplicant(models.Model):
                 _("Le responsable du recrutement vous contactera très prochainement pour fixer "
                   "la date et l'heure de l'entretien."),
                 _("Cordialement,"), _("L'équipe StageConnect"),
-            )
-            self._send_ai_email(_("Convocation à un entretien - %s", job), body)
-            self.activity_schedule(
-                'mail.mail_activity_data_todo',
-                summary=_("Planifier un entretien"),
-                note=_("Score IA %(score)s/100 : candidat très compatible. Fixez la date de l'entretien.",
-                       score=self.ai_score),
-                user_id=(self.user_id or self.job_id.user_id or self.env.ref('base.user_admin')).id,
-            )
+            ))
         elif level == 'low':
             text = (refusal_text or '').strip()[:3000] or _(
                 "Bonjour %(name)s,\n\nMerci pour l'intérêt que vous portez au stage « %(job)s ». "
@@ -272,16 +267,36 @@ class HrApplicant(models.Model):
                 "car votre profil ne correspond pas assez aux compétences demandées.\n\n"
                 "Nous vous encourageons à consulter nos autres offres sur StageConnect.\n\n"
                 "Cordialement,\nL'équipe StageConnect", name=candidate, job=job)
-            body = Markup('').join(
+            email = (_("Votre candidature au stage %s", job), Markup('').join(
                 Markup('<p>%s</p>') % Markup('<br/>').join(escape(line) for line in para.split('\n'))
-                for para in text.split('\n\n') if para.strip())
-            self._send_ai_email(_("Votre candidature au stage %s", job), body)
+                for para in text.split('\n\n') if para.strip()))
 
+        # 2. Étape du pipeline, refus éventuel et activité
+        vals = {'ai_decision_done': True}
+        stage = STAGE_BY_LEVEL.get(level) and self.env.ref(STAGE_BY_LEVEL[level])
+        if stage and (not self.stage_id or self.stage_id.sequence < stage.sequence):
+            vals['stage_id'] = stage.id
+        if level == 'low':
+            vals['refuse_reason_id'] = self.env.ref('stage_matching.refuse_reason_ai').id
+            vals['refuse_date'] = fields.Datetime.now()
+        self.write(vals)
+        if level == 'high':
+            self.activity_schedule(
+                'mail.mail_activity_data_todo',
+                summary=_("Planifier un entretien"),
+                note=_("Score IA %(score)s/100 : candidat très compatible. Fixez la date de l'entretien.",
+                       score=self.ai_score),
+                user_id=(self.user_id or self.job_id.user_id or self.env.ref('base.user_admin')).id,
+            )
         self.message_post(body=_("Suite donnée automatiquement après l'analyse IA : %s.", {
             'high': _("étape « Premier entretien », e-mail de convocation et activité pour le recruteur"),
             'medium': _("étape « Qualification » (candidature à étudier)"),
             'low': _("candidature non retenue et e-mail de réponse au candidat"),
         }.get(level, '-')))
+
+        # 3. E-mail au candidat, en dernier
+        if email:
+            self._send_ai_email(*email)
         return True
 
     def _send_ai_email(self, subject, body):
