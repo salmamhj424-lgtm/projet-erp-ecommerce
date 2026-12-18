@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bloc « Portail web » sur la fiche de l'offre de stage -->
+    <record id="hr_job_view_form_inherit_stage_portail" model="ir.ui.view">
+        <field name="name">hr.job.form.inherit.stage.portail</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_company_id']" position="after">
+                <field name="stage_published" widget="boolean_toggle"/>
+                <field name="stage_city"/>
+                <field name="stage_duration_weeks"/>
+                <field name="stage_allowance"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Colonne « Publiée » dans la liste des offres -->
+    <record id="hr_job_view_list_inherit_stage_portail" model="ir.ui.view">
+        <field name="name">hr.job.list.inherit.stage.portail</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="stage_published" widget="boolean_toggle" optional="show"/>
+                <field name="stage_city" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
