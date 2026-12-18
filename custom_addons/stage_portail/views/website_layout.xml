@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Pied de page du site : remplace les textes d'exemple d'Odoo par ceux de StageConnect -->
+    <template id="footer_stageconnect" inherit_id="website.footer_custom" name="StageConnect : pied de page" priority="99">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="oe_structure oe_structure_solo" t-ignore="true" t-if="not no_footer">
+                <section class="s_text_block pt40 pb16" data-snippet="s_text_block" data-name="Container">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-lg-3 pt24 pb24">
+                                <h5>Liens utiles</h5>
+                                <ul class="list-unstyled">
+                                    <li><a href="/">Accueil</a></li>
+                                    <li><a href="/stages">Offres de stage</a></li>
+                                    <li><a href="/entreprises">Entreprises partenaires</a></li>
+                                    <li><a href="/mon-espace">Espace entreprise</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-lg-5 pt24 pb24">
+                                <h5>À propos de StageConnect</h5>
+                                <p>StageConnect est la plateforme de stages, de recrutement et d'opportunités
+                                    de l'ISG Sousse. Les étudiants y trouvent des offres et suivent leurs candidatures ;
+                                    les entreprises partenaires publient leurs stages et reçoivent des candidatures
+                                    analysées par l'intelligence artificielle.</p>
+                            </div>
+                            <div class="col-lg-3 offset-lg-1 pt24 pb24">
+                                <h5>Contact</h5>
+                                <ul class="list-unstyled">
+                                    <li><i class="fa fa-map-marker fa-fw me-2" title="Adresse"/>ISG Sousse, Tunisie</li>
+                                    <li t-if="res_company.email">
+                                        <i class="fa fa-envelope fa-fw me-2" title="E-mail"/>
+                                        <a t-att-href="'mailto:%s' % res_company.email" t-out="res_company.email"/>
+                                    </li>
+                                    <li><i class="fa fa-comments fa-fw me-2" title="Assistant"/>Assistant en ligne : bulle en bas à droite</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- En-tête : e-mail de la société à la place du numéro et de l'adresse d'exemple -->
+    <template id="header_contact_stageconnect" inherit_id="website.header_text_element" name="StageConnect : contact de l'en-tête">
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'phone_mail'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'phone_mail'"><t t-call="stage_portail.header_contact_mail"/></t>
+        </xpath>
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'mail'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'mail'"><t t-call="stage_portail.header_contact_mail"/></t>
+        </xpath>
+        <xpath expr="//t[@t-elif=&quot;_txt_elt_content == 'mail_stretched'&quot;]" position="replace">
+            <t t-elif="_txt_elt_content == 'mail_stretched'"><t t-call="stage_portail.header_contact_mail"/></t>
+        </xpath>
+        <xpath expr="//t[@t-else]" position="replace">
+            <t t-else=""><t t-call="stage_portail.header_contact_mail"/></t>
+        </xpath>
+    </template>
+
+    <template id="header_contact_mail" name="StageConnect : e-mail de contact (en-tête)">
+        <div t-if="res_company.email" t-attf-class="s_text_block #{_div_class}" data-name="Text">
+            <a t-att-href="'mailto:%s' % res_company.email" class="nav-link o_nav-link_secondary">
+                <small><i class="fa fa-1x fa-fw fa-envelope me-1" title="E-mail"/> <t t-out="res_company.email"/></small>
+            </a>
+        </div>
+    </template>
+
+    <!-- Copyright : nom de la société au lieu du texte d'exemple « Nom de l'entreprise » -->
+    <template id="footer_copyright_stageconnect" inherit_id="website.footer_copyright_company_name" name="StageConnect : copyright">
+        <xpath expr="//span[hasclass('o_footer_copyright_name')]" position="replace">
+            <span class="o_footer_copyright_name me-2 small">Copyright © <t t-out="res_company.name"/> - ISG Sousse</span>
+        </xpath>
+    </template>
+</odoo>

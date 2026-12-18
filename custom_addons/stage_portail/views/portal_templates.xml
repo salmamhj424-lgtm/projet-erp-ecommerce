@@ -176,6 +176,10 @@
                 <p class="lead" t-if="job">
                     Offre : <strong t-out="job.name"/> chez <strong t-out="job.partner_company_id.name"/>.
                 </p>
+                <p t-if="reference" class="mt-3">
+                    Votre référence : <strong class="fs-5" t-out="reference"/><br/>
+                    <small class="text-muted">Gardez-la : avec votre e-mail, elle permet de suivre votre candidature auprès de l'assistant du site.</small>
+                </p>
                 <p class="text-muted">L'entreprise étudiera votre profil et vous contactera par e-mail.</p>
                 <a href="/stages" class="btn btn-primary mt-3">Voir d'autres offres</a>
             </div>

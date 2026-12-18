@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stage_chat_session_view_list" model="ir.ui.view">
+        <field name="name">stage.chat.session.list</field>
+        <field name="model">stage.chat.session</field>
+        <field name="arch" type="xml">
+            <list string="Conversations du chatbot" create="false">
+                <field name="name"/>
+                <field name="last_message_date"/>
+                <field name="visitor_name" optional="show"/>
+                <field name="visitor_email"/>
+                <field name="last_intent" widget="badge"/>
+                <field name="message_count"/>
+                <field name="lead_id" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'open'"
+                       decoration-warning="state == 'human'"
+                       decoration-muted="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="stage_chat_session_view_form" model="ir.ui.view">
+        <field name="name">stage.chat.session.form</field>
+        <field name="model">stage.chat.session</field>
+        <field name="arch" type="xml">
+            <form string="Conversation du chatbot" create="false">
+                <header>
+                    <button name="action_close" type="object" string="Terminer la conversation"
+                            invisible="state == 'closed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="visitor_name"/>
+                            <field name="visitor_email"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group>
+                            <field name="last_intent"/>
+                            <field name="last_message_date"/>
+                            <field name="lead_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Échanges" name="messages">
+                            <field name="message_line_ids" readonly="1">
+                                <list>
+                                    <field name="create_date"/>
+                                    <field name="role" widget="badge"
+                                           decoration-info="role == 'user'"
+                                           decoration-success="role == 'assistant'"/>
+                                    <field name="content"/>
+                                    <field name="intent" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="stage_chat_session_view_search" model="ir.ui.view">
+        <field name="name">stage.chat.session.search</field>
+        <field name="model">stage.chat.session</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher une conversation">
+                <field name="name"/>
+                <field name="visitor_email"/>
+                <filter string="À recontacter" name="human" domain="[('state', '=', 'human')]"/>
+                <filter string="Avec piste CRM" name="with_lead" domain="[('lead_id', '!=', False)]"/>
+                <group>
+                    <filter string="Intention" name="group_intent" context="{'group_by': 'last_intent'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="stage_chat_session_action" model="ir.actions.act_window">
+        <field name="name">Conversations du chatbot</field>
+        <field name="res_model">stage.chat.session</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune conversation pour le moment</p>
+            <p>Les échanges du chatbot du site StageConnect apparaissent ici.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_stage_chat_sessions" name="Conversations du chatbot"
+              parent="stage_entreprise.menu_stage_root" action="stage_chat_session_action"
+              sequence="30" groups="stage_entreprise.group_stage_manager"/>
+
+    <!-- Réglage du webhook n8n du chatbot (à côté des réglages du Matching IA) -->
+    <record id="res_config_settings_view_form_inherit_stage_portail" model="ir.ui.view">
+        <field name="name">res.config.settings.form.inherit.stage.portail</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="stage_matching.res_config_settings_view_form_inherit_stage_matching"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='stage_matching_settings']" position="inside">
+                <setting id="stage_chatbot_webhook" string="Chatbot du site (WF2)"
+                         help="Adresse du webhook n8n du chatbot, vue depuis le conteneur Odoo.">
+                    <field name="stage_chatbot_webhook_url" placeholder="http://n8n:5678/webhook/stage-chatbot"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
